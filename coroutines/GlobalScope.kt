@@ -1,0 +1,69 @@
+package coroutines
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers.Default
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+
+
+fun main(args: Array<String>) {
+    // Executed on the main thread
+    println("Main program starts...${Thread.currentThread().name}")
+
+    /*
+        thread {
+            println("Fake work starts...${Thread.currentThread().name}")
+            Thread.sleep(2000) // pretending to do some tasks
+            println("Fake work finished...${Thread.currentThread().name}")
+        }
+
+
+        val parentJob = CoroutineScope(Default).launch {
+            println("Fake work starts...${Thread.currentThread().name}")
+            delay(2000) // pretending to do some tasks
+            println("Fake work finished...${Thread.currentThread().name}")
+        }
+        runBlocking {
+            parentJob.join()
+        }
+    */
+    val startTime = System.currentTimeMillis()
+    val parentJob = GlobalScope.launch {
+        val jobDeferred1 = async {
+            getData1(Thread.currentThread().name)
+        }
+        // job1.join()
+        val jobDeferred2 = async {
+            getData2(Thread.currentThread().name)
+        }
+        println(jobDeferred1.await() + "\n${jobDeferred2.await()}")
+    }
+    runBlocking {
+        parentJob.join()
+    }
+    parentJob.invokeOnCompletion {
+        it?.let {
+            println("Parent job FAILED: ${it.message}")
+        } ?: println("Parent job SUCCESS!")
+    }
+
+    println("Total time = ${System.currentTimeMillis() - startTime}")
+    println("Main program ended...${Thread.currentThread().name}")
+}
+
+private suspend fun getData1(threadName: String): String {
+    println("Fake work 1 start...${threadName}")
+    delay(2000)
+    println("Fake work 1 finished...${threadName}")
+    return "result 1"
+}
+
+private suspend fun getData2(threadName: String): String {
+    println("Fake work 2 start...${threadName}")
+    delay(2000)
+    println("Fake work 2 finished...${threadName}")
+    return "result 2"
+}
